@@ -1,45 +1,313 @@
 'use client';
-import { useState } from 'react';
-import { Activity, ArrowDown, ArrowDownToLine, ArrowRight, Bell, Check, ChevronDown, CircleHelp, Clock3, Database, ExternalLink, Filter, KeyRound, LayoutDashboard, ListFilter, Play, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Users, Workflow, Zap } from 'lucide-react';
-const datasets: Record<string, any[]> = {
- 'Bireysel': [
-  {name:'Demo Kişi 001',source:'Opt-in form',interest:'Bilgi talebi',city:'İstanbul',created:'02 Ara 2026 · 17:42',status:'Yeni',score:92},
-  {name:'Demo Kişi 002',source:'Landing page',interest:'Danışmanlık başvurusu',city:'Ankara',created:'02 Ara 2026 · 17:39',status:'İnceleniyor',score:84},
-  {name:'Demo Kişi 003',source:'Web form',interest:'Ürün rehberi talebi',city:'İzmir',created:'02 Ara 2026 · 17:31',status:'Yeni',score:76},
-  {name:'Demo Kişi 004',source:'Lead form',interest:'Geri arama talebi',city:'Antalya',created:'02 Ara 2026 · 17:25',status:'Yeni',score:68},
-  {name:'Demo Kişi 005',source:'Opt-in form',interest:'Ücretsiz ön görüşme',city:'Bursa',created:'02 Ara 2026 · 17:18',status:'İnceleniyor',score:61},
- ],
- 'Şirket': [
-  {name:'Demo Şirket 001',source:'Business directory',interest:'Web sitesi araştırması',city:'İstanbul',created:'02 Ara 2026 · 17:42',status:'Yeni',score:92},
-  {name:'Demo Şirket 002',source:'Public website',interest:'Kurumsal profil',city:'Ankara',created:'02 Ara 2026 · 17:39',status:'İnceleniyor',score:84},
-  {name:'Demo Şirket 003',source:'Directory',interest:'İşletme kategorisi',city:'İzmir',created:'02 Ara 2026 · 17:31',status:'Yeni',score:76},
-  {name:'Demo Şirket 004',source:'Public listing',interest:'Hizmet bilgisi',city:'Antalya',created:'02 Ara 2026 · 17:25',status:'Yeni',score:68},
-  {name:'Demo Şirket 005',source:'Business directory',interest:'İletişim sayfası',city:'Bursa',created:'02 Ara 2026 · 17:18',status:'İnceleniyor',score:61},
- ],
- 'Sektör': [
-  {name:'Demo Kayıt 001',source:'Sector dataset',interest:'Kategori: sağlık',city:'İstanbul',created:'02 Ara 2026 · 17:42',status:'Yeni',score:92},
-  {name:'Demo Kayıt 002',source:'Sector dataset',interest:'Kategori: turizm',city:'Ankara',created:'02 Ara 2026 · 17:39',status:'İnceleniyor',score:84},
-  {name:'Demo Kayıt 003',source:'Sector dataset',interest:'Kategori: eğitim',city:'İzmir',created:'02 Ara 2026 · 17:31',status:'Yeni',score:76},
-  {name:'Demo Kayıt 004',source:'Sector dataset',interest:'Kategori: emlak',city:'Antalya',created:'02 Ara 2026 · 17:25',status:'Yeni',score:68},
-  {name:'Demo Kayıt 005',source:'Sector dataset',interest:'Kategori: hizmet',city:'Bursa',created:'02 Ara 2026 · 17:18',status:'İnceleniyor',score:61},
- ],
- 'Özel': [
-  {name:'Custom Record 001',source:'Custom source',interest:'Custom field A',city:'—',created:'02 Ara 2026 · 17:42',status:'Yeni',score:92},
-  {name:'Custom Record 002',source:'Custom source',interest:'Custom field B',city:'—',created:'02 Ara 2026 · 17:39',status:'İnceleniyor',score:84},
- ]
-};
-const steps = [{title:'Kaynak hazırlanıyor',sub:'Apify Actor ve arama parametreleri',icon:Workflow},{title:'Actor çalıştırılıyor',sub:'Apify Run başlatma',icon:Zap},{title:'Dataset okunuyor',sub:'Sonuç kayıtları alınıyor',icon:Database},{title:'Panel verisi hazırlanıyor',sub:'Kayıtlar tabloya dönüştürülüyor',icon:Check}];
-export default function Home(){
- const [running,setRunning]=useState(false); const [done,setDone]=useState(false); const [active,setActive]=useState('Bireysel Lead Collector'); const [dataType,setDataType]=useState('Bireysel'); const [query,setQuery]=useState('Bireysel başvuru kayıtları'); const [limit,setLimit]=useState('25'); const [region,setRegion]=useState('Türkiye'); const [search,setSearch]=useState(''); const [api,setApi]=useState(''); const [showKey,setShowKey]=useState(false); const [notice,setNotice]=useState('');
- function run(){setRunning(true);setDone(false);setNotice('Demo akışı simüle ediliyor — Apify henüz bağlı değil.');setTimeout(()=>{setRunning(false);setDone(true);},2300)}
- const sample=datasets[dataType]||datasets['Bireysel']; const rows=sample.filter(x=>(x.name+x.source+x.interest+x.city).toLowerCase().includes(search.toLowerCase()));
- return <main className="shell"><aside className="sidebar"><div className="brand"><div className="brandIcon"><Workflow size={21}/></div><div><b>leadflow<span>.</span></b><small>APIFY WORKSPACE</small></div></div><div className="workspace"><div className="workspaceAvatar">IF</div><div><b>Personal workspace</b><small>Demo environment</small></div><ChevronDown size={15}/></div><div className="navLabel">WORKSPACE</div><nav><a className="navItem active"><LayoutDashboard size={17}/> Overview</a><a className="navItem"><Workflow size={17}/> Lead flows <span className="count">3</span></a><a className="navItem"><Database size={17}/> Datasets</a><a className="navItem"><Activity size={17}/> Run history</a></nav><div className="navLabel second">CONFIGURATION</div><nav><a className="navItem" onClick={()=>document.getElementById('connection')?.scrollIntoView({behavior:'smooth'})}><KeyRound size={17}/> Apify connection</a><a className="navItem"><Settings2 size={17}/> Settings</a></nav><div className="sidebarBottom"><div className="helpBox"><CircleHelp size={17}/><div><b>Demo panel</b><small>UI preview · mock data</small></div></div><div className="user"><div className="avatar">İÖ</div><div><b>İbrahim</b><small>Owner</small></div><ChevronDown size={15}/></div></div></aside>
- <section className="main"><header className="topbar"><div className="crumb">Workspace <span>/</span> <b>Overview</b></div><div className="topActions"><span className="env"><i/> DEMO MODE</span><button className="iconBtn"><Bell size={17}/><em/></button><div className="avatar small">İÖ</div></div></header>
- <div className="content"><div className="heading"><div><div className="eyebrow">WEDNESDAY, DECEMBER 02, 2026</div><h1>Lead flow overview <span>✦</span></h1><p>Veri türünü seç, akışı çalıştır ve sonuç kayıtlarını tek panelde görüntüle.</p></div><button className="button secondary" onClick={()=>setNotice('Bu prototipte tüm kayıtlar örnek veridir.')}><CircleHelp size={16}/> Panel rehberi</button></div>
- <div className="stats"><div className="stat"><div className="statTop"><span>Demo kayıt</span><div className="statIcon purple"><Users size={17}/></div></div><strong>1248</strong><small><span className="green">+12.8%</span> <span>örnek veri</span></small></div><div className="stat"><div className="statTop"><span>Akış tanımı</span><div className="statIcon blue"><Workflow size={17}/></div></div><strong>03</strong><small>Panelde yapılandırılmış</small></div><div className="stat"><div className="statTop"><span>Son demo run</span><div className="statIcon orange"><Clock3 size={17}/></div></div><strong>{done?'Just now':'17:42'}</strong><small>{done?'Demo tamamlandı':'02 Dec · simulated'}</small></div><div className="stat"><div className="statTop"><span>Apify durumu</span><div className="statIcon greenIcon"><Zap size={17}/></div></div><strong className="statusText">Not connected</strong><small>API bağlantısı bekleniyor</small></div></div>
- <div className="grid"><div className="card flowCard"><div className="cardHead"><div><h2><Workflow size={18}/> Lead flow</h2><p>Çalıştırmak istediğin akışı seç</p></div><button className="dots">•••</button></div><div className="flowSelect"><div className="flowGlyph"><Users size={20}/></div><div className="flowName"><b>{active}</b><small>{dataType} data · Apify Actor</small></div><select aria-label="Akış seç" value={active} onChange={e=>setActive(e.target.value)}><option>Bireysel Lead Collector</option><option>Company Data Collector</option><option>Sector Dataset Collector</option><option>Custom Data Flow</option><option>Lead Dataset Import</option><option>Lead Data Preview</option></select><ChevronDown size={16}/></div><div className="formGrid"><label>Veri türü<select value={dataType} onChange={e=>setDataType(e.target.value)}><option>Bireysel</option><option>Şirket</option><option>Sektör</option><option>Özel</option></select></label><label>Akış sorgusu<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Kaynak bölge<select value={region} onChange={e=>setRegion(e.target.value)}><option>Türkiye</option><option>İstanbul</option><option>Demo dataset</option></select></label><label>Max. kayıt<select value={limit} onChange={e=>setLimit(e.target.value)}><option>25</option><option>50</option><option>100</option><option>250</option></select></label><label>Çıktı formatı<div className="locked">Dataset JSON <span>DEFAULT</span></div></label></div><div className="runBottom"><div className="runHint"><ShieldCheck size={15}/><span>Demo çalıştırma · Gerçek API çağrısı yapılmaz</span></div><button className="button primary" onClick={run} disabled={running}>{running?<><span className="spinner"/> Çalışıyor...</>:<><Play size={15} fill="currentColor"/> Akışı çalıştır <ArrowRight size={15}/></>}</button></div>{notice&&<div className="notice"><Sparkles size={15}/>{notice}</div>}</div>
- <div className="card pipeline"><div className="cardHead"><div><h2><Activity size={18}/> Akış durumu</h2><p>Adım adım çalışma görünümü</p></div><span className={`runBadge ${running?'activeRun':done?'doneRun':''}`}>{running?'RUNNING':done?'COMPLETED':'IDLE'}</span></div><div className="steps">{steps.map((s,i)=>{const Icon=s.icon;let state=done?'complete':running&&i===0?'complete':running&&i===1?'current':'waiting';return <div className={`step ${state}`} key={s.title}><div className="stepLine"><div className="stepIcon">{state==='complete'?<Check size={15}/>:<Icon size={15}/>}</div>{i<steps.length-1&&<div className="line"/>}</div><div className="stepText"><b>{s.title}</b><small>{s.sub}</small></div><span className="stepState">{state==='complete'?'Tamam':state==='current'?'İşleniyor':'Bekliyor'}</span></div>})}</div><div className="pipelineFoot"><span><span className="pulseDot"/> {done?'Run ID: demo_7f2a9':'Bir akış başlatıldığında burada görünür'}</span><button onClick={()=>{setDone(false);setRunning(false)}}>Sıfırla</button></div></div></div>
- <div className="card dataCard"><div className="dataHead"><div><h2><Database size={18}/> {dataType} dataset</h2><p>Seçilen veri türüne ait demo kayıtların tablo görünümü</p></div><div className="dataTools"><div className="search"><Search size={15}/><input placeholder="Kayıtlarda ara..." value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="button secondary compact" onClick={()=>setNotice('Demo CSV dışa aktarımı için API ve dataset bağlantısı gerekir.')}><ArrowDownToLine size={15}/> Export</button><button className="button secondary compact"><Filter size={15}/> Filter</button></div></div><div className="tableWrap"><table><thead><tr><th><input type="checkbox" aria-label="Tümünü seç"/></th><th>LEAD ID / NAME</th><th>INTEREST SIGNAL</th><th>SOURCE</th><th>LOCATION</th><th>CREATED</th><th>STATUS</th><th>LEAD SCORE</th></tr></thead><tbody>{rows.map((r,i)=><tr key={r.name}><td><input type="checkbox" aria-label={r.name}/></td><td><div className="leadCell"><div className={`leadAvatar a${i%4}`}>{String(i+1).padStart(2,'0')}</div><div><b>{r.name}</b><small>LF-DEMO-{String(i+1).padStart(4,'0')}</small></div></div></td><td><span className="interest">{r.interest}</span></td><td>{r.source}</td><td>{r.city}</td><td className="dateCell">{r.created}</td><td><span className={`pill ${r.status==='Yeni'?'new':'review'}`}><i/>{r.status}</span></td><td><div className="score"><b>{r.score}</b><div><i style={{width:r.score+'%'}}/></div></div></td></tr>)}</tbody></table></div><div className="tableFoot"><span>Showing <b>{rows.length}</b> of <b>{dataType==='Özel'?2:1248}</b> demo records</span><div className="pagination"><button disabled>‹</button><button className="pageActive">1</button><button>2</button><button>3</button><span>...</span><button>25</button><button>›</button></div></div><div className="demoDisclaimer"><ShieldCheck size={14}/> Bu ekrandaki kayıtlar tamamen örnektir. Gerçek bireysel kişisel veri içermez.</div></div>
- <div className="bottomGrid"><div className="card connection" id="connection"><div className="cardHead"><div><h2><KeyRound size={18}/> Apify connection</h2><p>API bağlantısını sen daha sonra yapılandıracaksın</p></div><span className="runBadge">NOT CONNECTED</span></div><label>Apify API token<div className="tokenInput"><input type={showKey?'text':'password'} placeholder="apify_api_••••••••••••••••" value={api} onChange={e=>setApi(e.target.value)}/><button onClick={()=>setShowKey(!showKey)}>{showKey?'Hide':'Show'}</button></div></label><label>Actor ID<input placeholder="username/actor-name"/></label><div className="connectionNote"><ShieldCheck size={15}/> Bu demo token'ı sunucuya göndermez veya saklamaz. Canlı bağlantı için token, Vercel Environment Variables'a eklenmelidir.</div><button className="button secondary" onClick={()=>setNotice('Demo modu: bağlantı ayarları yalnızca arayüz önizlemesidir.')}><Settings2 size={15}/> Bağlantı ayarları</button></div><div className="card activity"><div className="cardHead"><div><h2><Clock3 size={18}/> Run history</h2><p>Son akış aktiviteleri</p></div><button className="dots">•••</button></div><div className="historyRow"><div className="historyIcon"><Check size={15}/></div><div><b>Lead dataset preview</b><small>Demo run · 5 örnek kayıt</small></div><span className="historyTime">Just now</span></div><div className="historyRow"><div className="historyIcon muted"><Database size={15}/></div><div><b>Dataset initialized</b><small>Sample data loaded</small></div><span className="historyTime">17:42</span></div><div className="historyRow"><div className="historyIcon muted"><KeyRound size={15}/></div><div><b>Apify connection</b><small>Waiting for configuration</small></div><span className="historyTime">—</span></div></div></div>
- <footer>LEADFLOW <span>·</span> APIFY FLOW PREVIEW <span className="footerRight">Demo UI · No live collection</span></footer></div></section></main>
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, Clock3, Database, ExternalLink, Filter, KeyRound, LayoutDashboard, LogOut, Play, RefreshCw, Search, ShieldCheck, Square, Users, Workflow, X, Zap } from 'lucide-react';
+import { FLOWS, FlowId, LIMITS, SECTORS } from '@/lib/flows';
+import type { Lead } from '@/lib/normalize';
+
+type Run = { id: string; status: string; actorId: string; actorName?: string; startedAt: string | null; finishedAt: string | null; datasetId: string | null; costUsd: number | null; statusMessage?: string | null };
+type Status = { connected: boolean; username?: string | null; plan?: string | null; reason?: string };
+
+const ACTIVE = ['READY', 'RUNNING', 'ABORTING', 'TIMING-OUT'];
+const PAGE_SIZE = 25;
+const STEPS = [
+  { title: 'Kaynak hazırlanıyor', sub: 'Actor ve arama parametreleri', icon: Workflow },
+  { title: 'Actor çalıştırılıyor', sub: 'Apify run sürüyor', icon: Zap },
+  { title: 'Dataset okunuyor', sub: 'Sonuç kayıtları alınıyor', icon: Database },
+  { title: 'Panel verisi hazır', sub: 'Kayıtlar tabloya dönüştürüldü', icon: Check },
+];
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { ...init, headers: init?.body ? { 'Content-Type': 'application/json' } : undefined });
+  if (res.status === 401) { window.location.href = '/login'; throw new Error('Oturum süresi doldu.'); }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `İstek başarısız (${res.status})`);
+  return json as T;
+}
+
+const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+const host = (u: string) => { try { return new URL(u.startsWith('http') ? u : 'https://' + u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const href = (u: string) => (u.startsWith('http') ? u : 'https://' + u);
+const statusTr: Record<string, string> = { READY: 'Sırada', RUNNING: 'Çalışıyor', SUCCEEDED: 'Tamamlandı', FAILED: 'Başarısız', ABORTED: 'Durduruldu', ABORTING: 'Durduruluyor', 'TIMED-OUT': 'Zaman aşımı', 'TIMING-OUT': 'Zaman aşımı' };
+
+function toCsv(rows: Lead[]): string {
+  const head = ['Ad', 'Kategori', 'Telefon', 'E-posta', 'Web sitesi', 'Konum', 'Puan', 'Yorum sayısı', 'Veri skoru', 'Bağlantı'];
+  const esc = (v: unknown) => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = rows.map((r) => [r.name, r.category, r.phone, r.email, r.website, r.location, r.rating, r.reviews, r.score, r.url].map(esc).join(';'));
+  return '﻿' + [head.join(';'), ...lines].join('\r\n');
+}
+
+export default function Home() {
+  const [status, setStatus] = useState<Status | null>(null);
+  const [flowId, setFlowId] = useState<FlowId>('sirket');
+  const [query, setQuery] = useState('yazılım şirketi');
+  const [region, setRegion] = useState('Antalya, Türkiye');
+  const [limit, setLimit] = useState(25);
+  const [enrich, setEnrich] = useState(false);
+  const [actorId, setActorId] = useState('');
+  const [inputJson, setInputJson] = useState('{\n  \n}');
+  const [datasetIdInput, setDatasetIdInput] = useState('');
+
+  const [run, setRun] = useState<Run | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [loadingItems, setLoadingItems] = useState(false);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [dataset, setDataset] = useState<{ id: string; total: number; loaded: number } | null>(null);
+  const [history, setHistory] = useState<Run[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [error, setError] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState({ phone: false, website: false, email: false });
+  const [showFilters, setShowFilters] = useState(false);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flow = FLOWS.find((f) => f.id === flowId)!;
+  const isMaps = flowId === 'bireysel' || flowId === 'sirket' || flowId === 'sektor';
+  const running = !!run && ACTIVE.includes(run.status);
+
+  const loadHistory = useCallback(async () => {
+    try { const j = await api<{ runs: Run[]; total: number }>('/api/runs'); setHistory(j.runs); setHistoryTotal(j.total); } catch { /* bağlantı kartı zaten durumu gösterir */ }
+  }, []);
+
+  const loadItems = useCallback(async (datasetId: string) => {
+    setLoadingItems(true); setError('');
+    try {
+      const j = await api<{ datasetId: string; total: number; loaded: number; leads: Lead[] }>(`/api/items?datasetId=${encodeURIComponent(datasetId)}`);
+      setLeads(j.leads); setDataset({ id: j.datasetId, total: j.total, loaded: j.loaded }); setPage(1); setSelected(new Set());
+    } catch (e: any) { setError(e.message); }
+    setLoadingItems(false);
+  }, []);
+
+  const watch = useCallback((id: string) => {
+    if (poll.current) clearTimeout(poll.current);
+    const tick = async () => {
+      try {
+        const { run: r } = await api<{ run: Run }>(`/api/runs/${id}`);
+        setRun(r);
+        if (ACTIVE.includes(r.status)) { poll.current = setTimeout(tick, 3000); return; }
+        try { localStorage.removeItem('lf_run'); } catch { /* yoksay */ }
+        if (r.datasetId) await loadItems(r.datasetId);
+        if (r.status !== 'SUCCEEDED') setError(`Run ${statusTr[r.status] || r.status}${r.statusMessage ? ': ' + r.statusMessage : ''}. O ana kadar toplanan kayıtlar gösteriliyor.`);
+        loadHistory();
+      } catch (e: any) { setError(e.message); }
+    };
+    tick();
+  }, [loadItems, loadHistory]);
+
+  useEffect(() => {
+    api<Status>('/api/status').then((s) => { setStatus(s); if (s.connected) loadHistory(); }).catch(() => setStatus({ connected: false, reason: 'Durum alınamadı.' }));
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('lf_run'); } catch { /* yoksay */ }
+    if (saved) watch(saved); // sayfa yenilense de süren run takip edilir
+    return () => { if (poll.current) clearTimeout(poll.current); };
+  }, [loadHistory, watch]);
+
+  function pickFlow(id: FlowId) {
+    setFlowId(id); setError('');
+    const f = FLOWS.find((x) => x.id === id)!;
+    if (id === 'bireysel' || id === 'sirket' || id === 'sektor') setQuery(f.defaultQuery);
+  }
+
+  async function start() {
+    setError('');
+    if (flowId === 'dataset') {
+      const id = datasetIdInput.trim();
+      if (!id) { setError('Dataset ID gir.'); return; }
+      setRun(null); await loadItems(id); return;
+    }
+    let input: unknown;
+    if (flowId === 'ozel') {
+      try { input = JSON.parse(inputJson || '{}'); } catch { setError('Actor girdisi geçerli bir JSON değil.'); return; }
+    }
+    setStarting(true); setLeads([]); setDataset(null);
+    try {
+      const { run: r } = await api<{ run: Run }>('/api/runs', { method: 'POST', body: JSON.stringify({ flow: flowId, query, region, limit, enrichContacts: enrich, actorId, input }) });
+      setRun(r);
+      try { localStorage.setItem('lf_run', r.id); } catch { /* yoksay */ }
+      watch(r.id);
+    } catch (e: any) { setError(e.message); }
+    setStarting(false);
+  }
+
+  async function abort() {
+    if (!run) return;
+    try { await api(`/api/runs/${run.id}`, { method: 'DELETE' }); } catch (e: any) { setError(e.message); }
+  }
+
+  function openRun(r: Run) {
+    setError(''); setRun(r);
+    if (ACTIVE.includes(r.status)) watch(r.id); else if (r.datasetId) loadItems(r.datasetId);
+    document.getElementById('data')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function logout() { await fetch('/api/logout', { method: 'POST' }); window.location.href = '/login'; }
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase('tr');
+    return leads.filter((l) => (!filters.phone || l.phone) && (!filters.website || l.website) && (!filters.email || l.email) && (!q || [l.name, l.category, l.phone, l.email, l.website, l.location].join(' ').toLocaleLowerCase('tr').includes(q)));
+  }, [leads, search, filters]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+  const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id));
+
+  function toggle(id: string) { setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; }); }
+  function toggleAll() { setSelected((s) => { const n = new Set(s); rows.forEach((r) => (allOnPage ? n.delete(r.id) : n.add(r.id))); return n; }); }
+
+  function exportCsv() {
+    const out = selected.size ? filtered.filter((l) => selected.has(l.id)) : filtered;
+    if (!out.length) return;
+    const url = URL.createObjectURL(new Blob([toCsv(out)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = `leadflow-${dataset?.id || 'kayitlar'}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Akış adımı: 0 hazırlık, 1 çalışıyor, 2 dataset okunuyor, 3 bitti
+  const stepIndex = starting ? 0 : run ? (run.status === 'READY' ? 0 : ACTIVE.includes(run.status) ? 1 : loadingItems ? 2 : 3) : loadingItems ? 2 : dataset ? 3 : -1;
+  const failed = !!run && !ACTIVE.includes(run.status) && run.status !== 'SUCCEEDED';
+  const badge = running || starting ? ['activeRun', 'RUNNING'] : failed ? ['failRun', run!.status] : stepIndex === 3 ? ['doneRun', 'COMPLETED'] : ['', 'IDLE'];
+  const lastRun = history[0];
+  const today = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr');
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+
+  return (
+    <main className="shell">
+      <aside className="sidebar">
+        <div className="brand"><div className="brandIcon"><Workflow size={21} /></div><div><b>leadflow<span>.</span></b><small>APIFY WORKSPACE</small></div></div>
+        <div className="workspace"><div className="workspaceAvatar">LF</div><div><b>{status?.username || 'Workspace'}</b><small>{status?.connected ? `Apify · ${status.plan || 'bağlı'}` : 'Apify bağlı değil'}</small></div></div>
+        <div className="navLabel">WORKSPACE</div>
+        <nav>
+          <a className="navItem active" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><LayoutDashboard size={17} /> Genel bakış</a>
+          <a className="navItem" onClick={() => scrollTo('flow')}><Workflow size={17} /> Lead akışları <span className="count">{FLOWS.length}</span></a>
+          <a className="navItem" onClick={() => scrollTo('data')}><Database size={17} /> Kayıtlar</a>
+          <a className="navItem" onClick={() => scrollTo('history')}><Activity size={17} /> Çalıştırma geçmişi</a>
+        </nav>
+        <div className="navLabel second">YAPILANDIRMA</div>
+        <nav><a className="navItem" onClick={() => scrollTo('connection')}><KeyRound size={17} /> Apify bağlantısı</a></nav>
+        <div className="sidebarBottom"><a className="navItem" onClick={logout}><LogOut size={17} /> Çıkış yap</a></div>
+      </aside>
+
+      <section className="main">
+        <header className="topbar">
+          <div className="crumb">Workspace <span>/</span> <b>Genel bakış</b></div>
+          <div className="topActions">
+            <span className={`env ${status?.connected ? 'live' : ''}`}><i /> {status === null ? 'KONTROL EDİLİYOR' : status.connected ? 'CANLI' : 'BAĞLI DEĞİL'}</span>
+            <button className="iconBtn" onClick={logout} title="Çıkış yap" aria-label="Çıkış yap"><LogOut size={17} /></button>
+          </div>
+        </header>
+
+        <div className="content">
+          <div className="heading"><div><div className="eyebrow">{today}</div><h1>Lead flow overview <span>✦</span></h1><p>Veri türünü seç, akışı çalıştır ve sonuç kayıtlarını tek panelde görüntüle.</p></div></div>
+
+          {status && !status.connected && <div className="alert error"><CircleAlert size={15} /> Apify bağlı değil: {status.reason} Aşağıdaki “Apify bağlantısı” kartındaki adımları izle.</div>}
+
+          <div className="stats">
+            <div className="stat"><div className="statTop"><span>Yüklü kayıt</span><div className="statIcon purple"><Users size={17} /></div></div><strong>{leads.length.toLocaleString('tr-TR')}</strong><small>{dataset ? `Dataset toplamı: ${dataset.total.toLocaleString('tr-TR')}` : 'Henüz dataset yüklenmedi'}</small></div>
+            <div className="stat"><div className="statTop"><span>Toplam çalıştırma</span><div className="statIcon blue"><Workflow size={17} /></div></div><strong>{historyTotal.toLocaleString('tr-TR')}</strong><small>Apify hesabındaki tüm run’lar</small></div>
+            <div className="stat"><div className="statTop"><span>Son çalıştırma</span><div className="statIcon orange"><Clock3 size={17} /></div></div><strong className="statSmall">{lastRun ? fmtTime(lastRun.startedAt) : '—'}</strong><small>{lastRun ? statusTr[lastRun.status] || lastRun.status : 'Kayıt yok'}</small></div>
+            <div className="stat"><div className="statTop"><span>Apify durumu</span><div className="statIcon greenIcon"><Zap size={17} /></div></div><strong className="statSmall">{status === null ? '…' : status.connected ? 'Bağlı' : 'Bağlı değil'}</strong><small>{status?.connected ? status.username : 'APIFY_TOKEN bekleniyor'}</small></div>
+          </div>
+
+          <div className="grid">
+            <div className="card flowCard" id="flow">
+              <div className="cardHead"><div><h2><Workflow size={18} /> Lead flow</h2><p>Çalıştırmak istediğin akışı seç</p></div></div>
+              <div className="flowSelect"><div className="flowGlyph"><Users size={20} /></div><div className="flowName"><b>{flow.title}</b><small>{flow.hint}</small></div>
+                <select aria-label="Akış seç" value={flowId} onChange={(e) => pickFlow(e.target.value as FlowId)}>{FLOWS.map((f) => <option key={f.id} value={f.id}>{f.label} — {f.title}</option>)}</select><ChevronDown size={16} /></div>
+
+              {isMaps && <div className="formGrid">
+                <label>{flow.queryLabel}
+                  {flowId === 'sektor' ? <><input list="sectors" value={query} placeholder={flow.queryPlaceholder} onChange={(e) => setQuery(e.target.value)} /><datalist id="sectors">{SECTORS.map((s) => <option key={s} value={s} />)}</datalist></> : <input value={query} placeholder={flow.queryPlaceholder} onChange={(e) => setQuery(e.target.value)} />}
+                </label>
+                <label>Bölge<input value={region} placeholder="örn. Antalya, Türkiye" onChange={(e) => setRegion(e.target.value)} /></label>
+                <label>Max. kayıt<select value={limit} onChange={(e) => setLimit(Number(e.target.value))}>{LIMITS.map((l) => <option key={l}>{l}</option>)}</select></label>
+                <label>Kaynak<div className="locked">Google Haritalar <span>APIFY</span></div></label>
+                <label className="check wide"><input type="checkbox" checked={enrich} onChange={(e) => setEnrich(e.target.checked)} /> Web sitesinden e-posta ve sosyal medya hesaplarını da topla (kayıt başına ek ücret)</label>
+              </div>}
+
+              {flowId === 'ozel' && <div className="formGrid">
+                <label className="wide">Actor ID<input value={actorId} placeholder="kullanici/actor-adi" onChange={(e) => setActorId(e.target.value)} /></label>
+                <label className="wide">Actor girdisi (JSON)<textarea rows={7} spellCheck={false} value={inputJson} onChange={(e) => setInputJson(e.target.value)} /></label>
+              </div>}
+
+              {flowId === 'dataset' && <div className="formGrid"><label className="wide">Dataset ID<input value={datasetIdInput} placeholder={flow.queryPlaceholder} onChange={(e) => setDatasetIdInput(e.target.value)} /></label></div>}
+
+              <div className="runBottom">
+                <div className="runHint"><ShieldCheck size={15} /><span>{flowId === 'dataset' ? 'Yeni çalıştırma yapılmaz, ücret doğmaz' : isMaps ? `Gerçek çalıştırma · Apify hesabından en fazla ${limit} kayıt ücretlendirilir` : 'Gerçek çalıştırma · ücret Actor’ın fiyatlandırmasına göre'}</span></div>
+                {running ? <button className="button secondary" onClick={abort}><Square size={13} fill="currentColor" /> Durdur</button>
+                  : <button className="button primary" onClick={start} disabled={starting || loadingItems || !status?.connected}>{starting ? <><span className="spinner" /> Başlatılıyor…</> : flowId === 'dataset' ? <><ArrowDownToLine size={15} /> Dataset’i yükle</> : <><Play size={15} fill="currentColor" /> Akışı çalıştır <ArrowRight size={15} /></>}</button>}
+              </div>
+              {error && <div className="alert error"><CircleAlert size={15} /> <span>{error}</span><button className="alertClose" onClick={() => setError('')} aria-label="Kapat"><X size={13} /></button></div>}
+            </div>
+
+            <div className="card pipeline">
+              <div className="cardHead"><div><h2><Activity size={18} /> Akış durumu</h2><p>Adım adım çalışma görünümü</p></div><span className={`runBadge ${badge[0]}`}>{badge[1]}</span></div>
+              <div className="steps">{STEPS.map((s, i) => {
+                const Icon = s.icon;
+                const state = stepIndex === 3 && !failed ? 'complete' : i < stepIndex ? 'complete' : i === stepIndex ? (failed ? 'failed' : 'current') : 'waiting';
+                return <div className={`step ${state}`} key={s.title}><div className="stepLine"><div className="stepIcon">{state === 'complete' ? <Check size={15} /> : <Icon size={15} />}</div>{i < STEPS.length - 1 && <div className="line" />}</div><div className="stepText"><b>{s.title}</b><small>{i === 1 && run?.statusMessage && running ? run.statusMessage : s.sub}</small></div><span className="stepState">{state === 'complete' ? 'Tamam' : state === 'current' ? 'İşleniyor' : state === 'failed' ? 'Durdu' : 'Bekliyor'}</span></div>;
+              })}</div>
+              <div className="pipelineFoot"><span><span className={`pulseDot ${running ? 'on' : ''}`} /> {run ? <>Run: {run.id}{run.costUsd != null && !running ? ` · $${run.costUsd.toFixed(3)}` : ''}</> : 'Bir akış başlatıldığında burada görünür'}</span>
+                {run && <a className="textLink" href={`https://console.apify.com/actors/runs/${run.id}`} target="_blank" rel="noreferrer">Apify’da aç <ExternalLink size={11} /></a>}</div>
+            </div>
+          </div>
+
+          <div className="card dataCard" id="data">
+            <div className="dataHead"><div><h2><Database size={18} /> Kayıtlar</h2><p>{dataset ? `Dataset ${dataset.id}` : 'Bir akış çalıştır veya geçmişten bir run seç'}</p></div>
+              <div className="dataTools">
+                <div className="search"><Search size={15} /><input placeholder="Kayıtlarda ara..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
+                <button className="button secondary compact" onClick={exportCsv} disabled={!filtered.length}><ArrowDownToLine size={15} /> {selected.size ? `Seçilenleri dışa aktar (${selected.size})` : 'CSV dışa aktar'}</button>
+                <button className={`button secondary compact ${activeFilters ? 'on' : ''}`} onClick={() => setShowFilters(!showFilters)}><Filter size={15} /> Filtre{activeFilters ? ` (${activeFilters})` : ''}</button>
+              </div>
+            </div>
+            {showFilters && <div className="filterBar">
+              {([['phone', 'Telefonu olan'], ['website', 'Web sitesi olan'], ['email', 'E-postası olan']] as const).map(([k, label]) => <label key={k} className="check"><input type="checkbox" checked={filters[k]} onChange={(e) => { setFilters({ ...filters, [k]: e.target.checked }); setPage(1); }} /> {label}</label>)}
+            </div>}
+            <div className="tableWrap"><table>
+              <thead><tr><th><input type="checkbox" aria-label="Sayfadakileri seç" checked={allOnPage} onChange={toggleAll} /></th><th>AD</th><th>KATEGORİ</th><th>TELEFON</th><th>E-POSTA</th><th>WEB SİTESİ</th><th>KONUM</th><th>PUAN</th><th>VERİ SKORU</th></tr></thead>
+              <tbody>
+                {rows.map((r, i) => <tr key={r.id + i}>
+                  <td><input type="checkbox" aria-label={r.name} checked={selected.has(r.id)} onChange={() => toggle(r.id)} /></td>
+                  <td><div className="leadCell"><div className={`leadAvatar a${i % 4}`}>{r.name.slice(0, 2).toLocaleUpperCase('tr')}</div><div><b>{r.url ? <a href={href(r.url)} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</b></div></div></td>
+                  <td>{r.category ? <span className="interest">{r.category}</span> : '—'}</td>
+                  <td>{r.phone ? <a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a> : '—'}</td>
+                  <td>{r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : '—'}</td>
+                  <td>{r.website ? <a href={href(r.website)} target="_blank" rel="noreferrer">{host(r.website)}</a> : '—'}</td>
+                  <td>{r.location || '—'}</td>
+                  <td>{r.rating != null ? `${r.rating.toLocaleString('tr-TR')}${r.reviews != null ? ` (${r.reviews.toLocaleString('tr-TR')})` : ''}` : '—'}</td>
+                  <td><div className="score"><b>{r.score}</b><div><i style={{ width: r.score + '%' }} /></div></div></td>
+                </tr>)}
+                {!rows.length && <tr><td colSpan={9} className="empty">{loadingItems ? 'Kayıtlar yükleniyor…' : running ? 'Run sürüyor — bittiğinde kayıtlar burada görünecek.' : leads.length ? 'Aramana veya filtrene uyan kayıt yok.' : 'Henüz kayıt yok.'}</td></tr>}
+              </tbody>
+            </table></div>
+            <div className="tableFoot"><span><b>{filtered.length.toLocaleString('tr-TR')}</b> kayıt gösteriliyor{dataset && dataset.total > dataset.loaded ? ` · dataset’in ilk ${dataset.loaded.toLocaleString('tr-TR')} kaydı yüklendi (toplam ${dataset.total.toLocaleString('tr-TR')})` : ''}</span>
+              <div className="pagination"><button disabled={current <= 1} onClick={() => setPage(current - 1)} aria-label="Önceki sayfa">‹</button><span>{current} / {pages}</span><button disabled={current >= pages} onClick={() => setPage(current + 1)} aria-label="Sonraki sayfa">›</button></div></div>
+            <div className="demoDisclaimer"><ShieldCheck size={14} /> Kayıtlar herkese açık işletme bilgileridir. Gerçek kişilere ait iletişim bilgilerini pazarlama için kullanmadan önce KVKK ve İYS (ticari ileti izni) yükümlülüklerini kontrol et.</div>
+          </div>
+
+          <div className="bottomGrid">
+            <div className="card connection" id="connection">
+              <div className="cardHead"><div><h2><KeyRound size={18} /> Apify bağlantısı</h2><p>Token sunucuda durur, tarayıcıya hiç gönderilmez</p></div><span className={`runBadge ${status?.connected ? 'doneRun' : ''}`}>{status?.connected ? 'CONNECTED' : 'NOT CONNECTED'}</span></div>
+              {status?.connected ? <div className="connectionNote"><ShieldCheck size={15} /> <span><b>{status.username}</b> hesabına bağlı{status.plan ? ` (${status.plan} planı)` : ''}. Token’ı değiştirmek için Vercel’deki <code>APIFY_TOKEN</code> değerini güncelleyip yeniden deploy et.</span></div>
+                : <ol className="setup"><li>Apify Console → Settings → API &amp; Integrations bölümünden bir API token oluştur.</li><li>Vercel → Project → Settings → Environment Variables bölümüne <code>APIFY_TOKEN</code> adıyla ekle.</li><li>Projeyi yeniden deploy et ve bu sayfayı yenile.</li></ol>}
+              <button className="button secondary" onClick={() => api<Status>('/api/status').then((s) => { setStatus(s); if (s.connected) loadHistory(); })}><RefreshCw size={15} /> Bağlantıyı test et</button>
+            </div>
+
+            <div className="card activity" id="history">
+              <div className="cardHead"><div><h2><Clock3 size={18} /> Çalıştırma geçmişi</h2><p>Apify hesabındaki son run’lar · tıklayınca kayıtları yüklenir</p></div><button className="dots" onClick={loadHistory} title="Yenile" aria-label="Geçmişi yenile"><RefreshCw size={14} /></button></div>
+              {history.map((h) => <div className="historyRow click" key={h.id} onClick={() => openRun(h)}>
+                <div className={`historyIcon ${h.status === 'SUCCEEDED' ? '' : 'muted'}`}>{h.status === 'SUCCEEDED' ? <Check size={15} /> : ACTIVE.includes(h.status) ? <Activity size={15} /> : <CircleAlert size={15} />}</div>
+                <div><b>{h.actorName || h.actorId}</b><small>{statusTr[h.status] || h.status}{h.costUsd != null ? ` · $${h.costUsd.toFixed(3)}` : ''}</small></div>
+                <span className="historyTime">{fmtTime(h.startedAt)}</span>
+              </div>)}
+              {!history.length && <p className="emptyNote">{status?.connected ? 'Henüz çalıştırma yok.' : 'Apify bağlandığında burada görünür.'}</p>}
+            </div>
+          </div>
+          <footer>LEADFLOW <span>·</span> APIFY WORKSPACE</footer>
+        </div>
+      </section>
+    </main>
+  );
 }
