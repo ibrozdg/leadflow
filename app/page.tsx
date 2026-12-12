@@ -1,11 +1,13 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, Clock3, Database, ExternalLink, Filter, KeyRound, LayoutDashboard, LogOut, Play, RefreshCw, Search, ShieldCheck, Square, Users, Workflow, X, Zap } from 'lucide-react';
-import { FLOWS, FlowId, LIMITS, PLATFORMS, SOURCES, cleanHashtag, sourceName } from '@/lib/flows';
+import { Activity, ArrowDownToLine, ArrowRight, Check, ChevronDown, CircleAlert, Clock3, Database, ExternalLink, Filter, Flame, KeyRound, LayoutDashboard, LogOut, Play, RefreshCw, Search, ShieldCheck, Square, Users, Workflow, X, Zap } from 'lucide-react';
+import { FLOWS, FlowId, IG_HASHTAG_USD_PER_RESULT, LIMITS, MAX_HASHTAGS, PLATFORMS, SOURCES, cleanHashtag, sourceName } from '@/lib/flows';
 import type { Lead } from '@/lib/normalize';
+import type { Video } from '@/lib/videos';
+import VideoTable from './VideoTable';
 
 type Run = { id: string; status: string; actorId: string; actorName?: string; startedAt: string | null; finishedAt: string | null; datasetId: string | null; costUsd: number | null; statusMessage?: string | null };
-type Job = { id: string; label: string; run: Run; done: boolean; count: number; error?: string };
+type Job = { id: string; label: string; run: Run; done: boolean; count: number; error?: string; kind?: 'viral' };
 type Status = { connected: boolean; username?: string | null; plan?: string | null; reason?: string };
 
 const ACTIVE = ['READY', 'RUNNING', 'ABORTING', 'TIMING-OUT'];
@@ -54,6 +56,10 @@ export default function Home() {
   const [actorId, setActorId] = useState('');
   const [inputJson, setInputJson] = useState('{\n  \n}');
   const [datasetIdInput, setDatasetIdInput] = useState('');
+  const [viralTags, setViralTags] = useState('');
+  const [viralType, setViralType] = useState<'reels' | 'posts'>('reels');
+  const [viralLimit, setViralLimit] = useState(100);
+  const [videos, setVideos] = useState<Video[]>([]);
 
   const [jobs, setJobs] = useState<Job[]>([]);
   const jobsRef = useRef<Job[]>([]);
@@ -77,12 +83,14 @@ export default function Home() {
   const chosen = SOURCES.filter((s) => picked.has(s.id));
   const needs = { keyword: chosen.some((s) => s.kind === 'keyword'), hashtag: chosen.some((s) => s.kind === 'hashtag'), region: chosen.some((s) => s.usesRegion), groups: picked.has('fb_group_posts'), pages: picked.has('fb_pages') };
   const tag = hashtagEdited ? hashtag : cleanHashtag(query);
+  // Instagram hashtag'leri büyük/küçük harf ayırmaz; önce düz küçültme "Istanbul"un "ıstanbul" olmasını önler.
+  const viralList = Array.from(new Set(lines(viralTags).map((t) => cleanHashtag(t.toLowerCase())).filter(Boolean)));
   const running = jobs.some((j) => !j.done);
   const addError = (m: string) => setErrors((e) => (e.includes(m) ? e : [...e, m]));
 
   const setJobList = useCallback((next: Job[]) => {
     jobsRef.current = next; setJobs(next);
-    try { const open = next.filter((j) => !j.done).map((j) => ({ id: j.id, label: j.label })); open.length ? localStorage.setItem('lf_jobs', JSON.stringify(open)) : localStorage.removeItem('lf_jobs'); } catch { /* yoksay */ }
+    try { const open = next.filter((j) => !j.done).map((j) => ({ id: j.id, label: j.label, kind: j.kind })); open.length ? localStorage.setItem('lf_jobs', JSON.stringify(open)) : localStorage.removeItem('lf_jobs'); } catch { /* yoksay */ }
   }, []);
   const patchJob = useCallback((id: string, patch: Partial<Job>) => setJobList(jobsRef.current.map((j) => (j.id === id ? { ...j, ...patch } : j))), [setJobList]);
 
@@ -104,7 +112,11 @@ export default function Home() {
         const { run } = await api<{ run: Run }>(`/api/runs/${job.id}`);
         if (ACTIVE.includes(run.status)) { patchJob(job.id, { run }); continue; }
         let count = 0;
-        if (run.datasetId) {
+        if (run.datasetId && job.kind === 'viral') {
+          const res = await api<{ videos: Video[] }>(`/api/videos?datasetId=${encodeURIComponent(run.datasetId)}`);
+          count = res.videos.length;
+          setVideos(res.videos);
+        } else if (run.datasetId) {
           const res = await fetchLeads(run.datasetId, job.label);
           count = res.leads.length;
           setLeads((prev) => [...prev.filter((l) => !l.id.startsWith(run.datasetId + ':')), ...res.leads]);
@@ -120,15 +132,15 @@ export default function Home() {
   useEffect(() => {
     api<Status>('/api/status').then((s) => { setStatus(s); if (s.connected) loadHistory(); }).catch(() => setStatus({ connected: false, reason: 'Durum alınamadı.' }));
     try { // sayfa yenilense de süren run'lar takip edilir
-      const saved = JSON.parse(localStorage.getItem('lf_jobs') || '[]') as { id: string; label: string }[];
-      if (saved.length) setJobList(saved.map((s) => ({ id: s.id, label: s.label, done: false, count: 0, run: { id: s.id, status: 'RUNNING', actorId: '', startedAt: null, finishedAt: null, datasetId: null, costUsd: null } })));
+      const saved = JSON.parse(localStorage.getItem('lf_jobs') || '[]') as { id: string; label: string; kind?: 'viral' }[];
+      if (saved.length) setJobList(saved.map((s) => ({ id: s.id, label: s.label, kind: s.kind, done: false, count: 0, run: { id: s.id, status: 'RUNNING', actorId: '', startedAt: null, finishedAt: null, datasetId: null, costUsd: null } })));
     } catch { /* yoksay */ }
     tick();
     const timer = setInterval(tick, 3000);
     return () => clearInterval(timer);
   }, [loadHistory, setJobList, tick]);
 
-  function reset() { setErrors([]); setLeads([]); setDatasetNote(''); setPage(1); setSelected(new Set()); setSourceFilter(''); }
+  function reset() { setErrors([]); setLeads([]); setVideos([]); setDatasetNote(''); setPage(1); setSelected(new Set()); setSourceFilter(''); }
   function togglePick(id: string) { setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; }); }
 
   async function start() {
@@ -141,7 +153,11 @@ export default function Home() {
       setLoadingItems(false); return;
     }
     let bodies: Record<string, unknown>[];
-    if (flowId === 'ozel') {
+    if (flowId === 'viral') {
+      if (!viralList.length) { addError('En az bir hashtag gir.'); return; }
+      if (viralList.length > MAX_HASHTAGS) { addError(`Tek seferde en fazla ${MAX_HASHTAGS} hashtag taranabilir.`); return; }
+      bodies = [{ source: 'ig_hashtag', hashtags: viralList, contentType: viralType, limit: viralLimit }];
+    } else if (flowId === 'ozel') {
       let input: unknown;
       try { input = JSON.parse(inputJson || '{}'); } catch { addError('Actor girdisi geçerli bir JSON değil.'); return; }
       bodies = [{ actorId, input }];
@@ -152,7 +168,7 @@ export default function Home() {
     setStarting(true); reset();
     const results = await Promise.allSettled(bodies.map((b) => api<{ run: Run; label: string }>('/api/runs', { method: 'POST', body: JSON.stringify(b) })));
     const started: Job[] = [];
-    results.forEach((r) => { if (r.status === 'fulfilled') started.push({ id: r.value.run.id, label: r.value.label, run: r.value.run, done: false, count: 0 }); else addError(r.reason?.message || 'Başlatılamadı.'); });
+    results.forEach((r) => { if (r.status === 'fulfilled') started.push({ id: r.value.run.id, label: r.value.label, run: r.value.run, done: false, count: 0, kind: flowId === 'viral' ? 'viral' : undefined }); else addError(r.reason?.message || 'Başlatılamadı.'); });
     setJobList(started); setStarting(false);
   }
 
@@ -162,8 +178,10 @@ export default function Home() {
   }
 
   function openRun(r: Run) {
-    reset(); setJobList([{ id: r.id, label: r.actorName || r.actorId, run: r, done: false, count: 0 }]); tick();
-    document.getElementById('data')?.scrollIntoView({ behavior: 'smooth' });
+    // Viral videolar akışı açıkken seçilen Instagram hashtag run'ı video tablosuna yüklenir.
+    const viral = flowId === 'viral' && /instagram-hashtag/.test(r.actorName || '');
+    reset(); setJobList([{ id: r.id, label: r.actorName || r.actorId, run: r, done: false, count: 0, kind: viral ? 'viral' : undefined }]); tick();
+    document.getElementById(viral ? 'videos' : 'data')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   async function logout() { await fetch('/api/logout', { method: 'POST' }); window.location.href = '/login'; }
@@ -192,13 +210,14 @@ export default function Home() {
 
   // Toplam akış adımı: 0 hazırlık, 1 çalışıyor, 2 dataset okunuyor, 3 bitti
   const anyActive = jobs.some((j) => !j.done && ACTIVE.includes(j.run.status));
-  const stepIndex = starting ? 0 : anyActive ? 1 : running || loadingItems ? 2 : jobs.length || leads.length ? 3 : -1;
+  const stepIndex = starting ? 0 : anyActive ? 1 : running || loadingItems ? 2 : jobs.length || leads.length || videos.length ? 3 : -1;
   const failed = jobs.length > 0 && !running && jobs.every((j) => j.error || j.run.status !== 'SUCCEEDED');
   const badge = running || starting ? ['activeRun', 'RUNNING'] : failed ? ['failRun', 'FAILED'] : stepIndex === 3 ? ['doneRun', 'COMPLETED'] : ['', 'IDLE'];
   const lastRun = history[0];
   const today = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr');
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  const runLabel = flowId === 'dataset' ? null : flowId === 'ozel' ? 'Akışı çalıştır' : chosen.length > 1 ? `${chosen.length} kaynağı çalıştır` : 'Akışı çalıştır';
+  const openViral = () => { setFlowId('viral'); setErrors([]); scrollTo('flow'); };
+  const runLabel = flowId === 'dataset' ? null : flowId === 'viral' ? 'En iyi videoları bul' : flowId === 'ozel' ? 'Akışı çalıştır' : chosen.length > 1 ? `${chosen.length} kaynağı çalıştır` : 'Akışı çalıştır';
 
   return (
     <main className="shell">
@@ -209,6 +228,7 @@ export default function Home() {
         <nav>
           <a className="navItem active" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><LayoutDashboard size={17} /> Genel bakış</a>
           <a className="navItem" onClick={() => scrollTo('flow')}><Workflow size={17} /> Kaynaklar <span className="count">{SOURCES.length}</span></a>
+          <a className="navItem" onClick={openViral}><Flame size={17} /> Viral videolar</a>
           <a className="navItem" onClick={() => scrollTo('data')}><Database size={17} /> Kayıtlar</a>
           <a className="navItem" onClick={() => scrollTo('history')}><Activity size={17} /> Çalıştırma geçmişi</a>
         </nav>
@@ -232,7 +252,7 @@ export default function Home() {
           {status && !status.connected && <div className="alert error"><CircleAlert size={15} /> Apify bağlı değil: {status.reason} Aşağıdaki “Apify bağlantısı” kartındaki adımları izle.</div>}
 
           <div className="stats">
-            <div className="stat"><div className="statTop"><span>Yüklü kayıt</span><div className="statIcon purple"><Users size={17} /></div></div><strong>{leads.length.toLocaleString('tr-TR')}</strong><small>{sourcesInData.length ? `${sourcesInData.length} kaynaktan` : 'Henüz kayıt yüklenmedi'}</small></div>
+            <div className="stat"><div className="statTop"><span>Yüklü kayıt</span><div className="statIcon purple"><Users size={17} /></div></div><strong>{(leads.length + videos.length).toLocaleString('tr-TR')}</strong><small>{videos.length ? `${videos.length.toLocaleString('tr-TR')} video` : sourcesInData.length ? `${sourcesInData.length} kaynaktan` : 'Henüz kayıt yüklenmedi'}</small></div>
             <div className="stat"><div className="statTop"><span>Toplam çalıştırma</span><div className="statIcon blue"><Workflow size={17} /></div></div><strong>{historyTotal.toLocaleString('tr-TR')}</strong><small>Apify hesabındaki tüm run’lar</small></div>
             <div className="stat"><div className="statTop"><span>Son çalıştırma</span><div className="statIcon orange"><Clock3 size={17} /></div></div><strong className="statSmall">{lastRun ? fmtTime(lastRun.startedAt) : '—'}</strong><small>{lastRun ? statusTr[lastRun.status] || lastRun.status : 'Kayıt yok'}</small></div>
             <div className="stat"><div className="statTop"><span>Apify durumu</span><div className="statIcon greenIcon"><Zap size={17} /></div></div><strong className="statSmall">{status === null ? '…' : status.connected ? 'Bağlı' : 'Bağlı değil'}</strong><small>{status?.connected ? status.username : 'APIFY_TOKEN bekleniyor'}</small></div>
@@ -260,6 +280,13 @@ export default function Home() {
                 </div>
               </>}
 
+              {flowId === 'viral' && <div className="formGrid">
+                <label className="wide">Hashtag’ler (boşluk, virgül veya satırla ayır · en fazla {MAX_HASHTAGS})<textarea rows={2} spellCheck={false} placeholder="#haartransplantatie #greffedecheveux" value={viralTags} onChange={(e) => setViralTags(e.target.value)} /></label>
+                <label>İçerik türü<select value={viralType} onChange={(e) => setViralType(e.target.value as 'reels' | 'posts')}><option value="reels">Reels (videolar)</option><option value="posts">Gönderiler (video + görsel)</option></select></label>
+                <label>Hashtag başına taranacak gönderi<select value={viralLimit} onChange={(e) => setViralLimit(Number(e.target.value))}>{LIMITS.map((l) => <option key={l}>{l}</option>)}</select></label>
+                {viralList.length > 0 && <div className="wide tagPreview">{viralList.map((t) => <span className="chip on" key={t}>#{t}</span>)}</div>}
+              </div>}
+
               {flowId === 'ozel' && <div className="formGrid">
                 <label className="wide">Actor ID<input value={actorId} placeholder="kullanici/actor-adi" onChange={(e) => setActorId(e.target.value)} /></label>
                 <label className="wide">Actor girdisi (JSON)<textarea rows={7} spellCheck={false} value={inputJson} onChange={(e) => setInputJson(e.target.value)} /></label>
@@ -268,9 +295,9 @@ export default function Home() {
               {flowId === 'dataset' && <div className="formGrid"><label className="wide">Dataset ID<input value={datasetIdInput} placeholder="örn. aBcD1234efGh5678" onChange={(e) => setDatasetIdInput(e.target.value)} /></label></div>}
 
               <div className="runBottom">
-                <div className="runHint"><ShieldCheck size={15} /><span>{flowId === 'dataset' ? 'Yeni çalıştırma yapılmaz, ücret doğmaz' : flowId === 'coklu' ? `Gerçek çalıştırma · ${chosen.length} kaynak × en fazla ${limit} kayıt Apify hesabından ücretlendirilir` : 'Gerçek çalıştırma · ücret Actor’ın fiyatlandırmasına göre'}</span></div>
+                <div className="runHint"><ShieldCheck size={15} /><span>{flowId === 'dataset' ? 'Yeni çalıştırma yapılmaz, ücret doğmaz' : flowId === 'viral' ? `Gerçek çalıştırma · ${viralList.length || 1} hashtag × en fazla ${viralLimit} gönderi · yaklaşık en fazla $${((viralList.length || 1) * viralLimit * IG_HASHTAG_USD_PER_RESULT).toFixed(2)}` : flowId === 'coklu' ? `Gerçek çalıştırma · ${chosen.length} kaynak × en fazla ${limit} kayıt Apify hesabından ücretlendirilir` : 'Gerçek çalıştırma · ücret Actor’ın fiyatlandırmasına göre'}</span></div>
                 {running ? <button className="button secondary" onClick={abort}><Square size={13} fill="currentColor" /> Durdur</button>
-                  : <button className="button primary" onClick={start} disabled={starting || loadingItems || !status?.connected || (flowId === 'coklu' && !chosen.length)}>{starting ? <><span className="spinner" /> Başlatılıyor…</> : runLabel === null ? <><ArrowDownToLine size={15} /> Dataset’i yükle</> : <><Play size={15} fill="currentColor" /> {runLabel} <ArrowRight size={15} /></>}</button>}
+                  : <button className="button primary" onClick={start} disabled={starting || loadingItems || !status?.connected || (flowId === 'coklu' && !chosen.length) || (flowId === 'viral' && !viralList.length)}>{starting ? <><span className="spinner" /> Başlatılıyor…</> : runLabel === null ? <><ArrowDownToLine size={15} /> Dataset’i yükle</> : <><Play size={15} fill="currentColor" /> {runLabel} <ArrowRight size={15} /></>}</button>}
               </div>
               {errors.length > 0 && <div className="alert error"><CircleAlert size={15} /> <span>{errors.map((e) => <span className="errLine" key={e}>{e}</span>)}</span><button className="alertClose" onClick={() => setErrors([])} aria-label="Kapat"><X size={13} /></button></div>}
             </div>
@@ -291,6 +318,8 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          {(flowId === 'viral' || videos.length > 0) && <VideoTable videos={videos} busy={running && jobs.some((j) => j.kind === 'viral' && !j.done)} />}
 
           <div className="card dataCard" id="data">
             <div className="dataHead"><div><h2><Database size={18} /> Kayıtlar</h2><p>{datasetNote || (leads.length ? `${sourcesInData.length} kaynaktan birleştirilmiş kayıtlar` : 'Bir akış çalıştır veya geçmişten bir run seç')}</p></div>

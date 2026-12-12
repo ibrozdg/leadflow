@@ -1,5 +1,5 @@
 // Kaynak ve akış tanımları — hem istemci hem sunucu tarafından kullanılır (gizli bilgi içermez).
-export type FlowId = 'coklu' | 'ozel' | 'dataset';
+export type FlowId = 'coklu' | 'viral' | 'ozel' | 'dataset';
 export type SourceKind = 'keyword' | 'hashtag' | 'url';
 
 export type Source = {
@@ -35,6 +35,7 @@ export const sourceName = (s: Source) => `${s.platform} · ${s.label}`;
 
 export const FLOWS: { id: FlowId; label: string; title: string; hint: string }[] = [
   { id: 'coklu', label: 'Çoklu kaynak', title: 'Multi-Source Collector', hint: 'Aynı aramayı seçtiğin tüm platformlarda aynı anda çalıştır' },
+  { id: 'viral', label: 'Viral videolar', title: 'Hashtag Top Videos', hint: 'Hashtag ver; en çok izlenen, beğenilen ve yorum alan Instagram videolarını sırala' },
   { id: 'ozel', label: 'Özel', title: 'Custom Data Flow', hint: 'Kendi seçtiğin herhangi bir Apify Actor’ı, kendi JSON girdinle' },
   { id: 'dataset', label: 'Dataset içe aktar', title: 'Lead Dataset Import', hint: 'Apify’da zaten var olan bir dataset’i panele yükle (yeni çalıştırma yapmaz, ücret doğmaz)' },
 ];
@@ -42,11 +43,16 @@ export const FLOWS: { id: FlowId; label: string; title: string; hint: string }[]
 export const LIMITS = [25, 50, 100, 250, 500];
 export const MAX_LIMIT = 500;
 export const MAX_URLS = 20;
+export const MAX_HASHTAGS = 5;
+// apify/instagram-hashtag-scraper sonuç başına ücreti (Bronze, Aralık 2026) — yalnızca paneldeki tahmini maliyet için.
+export const IG_HASHTAG_USD_PER_RESULT = 0.0023;
 
 export type StartBody = {
   source?: string;      // SOURCES içinden bir kimlik
   query?: string;
   hashtag?: string;
+  hashtags?: string[];  // Viral videolar: tek çalıştırmada birden çok hashtag
+  contentType?: 'reels' | 'posts';
   urls?: string[];
   region?: string;
   limit?: number;
@@ -93,7 +99,8 @@ export function buildRun(body: StartBody): Built {
   if (!s) return { error: 'Bilinmeyen kaynak.' };
   const label = sourceName(s);
   const query = (body.query || '').trim().slice(0, 200);
-  const tag = cleanHashtag(body.hashtag || '');
+  const tags = Array.from(new Set([...(Array.isArray(body.hashtags) ? body.hashtags : []), body.hashtag].map((h) => cleanHashtag(typeof h === 'string' ? h : '')).filter(Boolean))).slice(0, MAX_HASHTAGS);
+  const tag = tags[0] || '';
   if (s.kind === 'keyword' && !query) return { error: `${label}: anahtar kelime boş olamaz.` };
   if (s.kind === 'hashtag' && !tag) return { error: `${label}: hashtag boş olamaz.` };
   const done = (input: Record<string, unknown>): Built => ({ actorId: s.actor, input, label });
@@ -111,7 +118,10 @@ export function buildRun(body: StartBody): Built {
     }
     case 'youtube': return done({ searchQueries: [query], maxResults: limit, maxResultsShorts: 0, maxResultStreams: 0 });
     case 'ig_profile': return done({ search: query, searchType: 'user', searchLimit: Math.min(limit, 250), resultsType: 'details', resultsLimit: 1 });
-    case 'ig_hashtag': return done({ hashtags: [tag], resultsLimit: limit });
+    case 'ig_hashtag': {
+      const input = { hashtags: tags, resultsType: body.contentType === 'reels' ? 'reels' : 'posts', resultsLimit: limit };
+      return body.contentType ? { actorId: s.actor, input, label: `Instagram · ${tags.map((t) => '#' + t).join(' ')}` } : done(input);
+    }
     case 'tt_search': return done({ searchQueries: [query], resultsPerPage: limit });
     case 'tt_hashtag': return done({ hashtags: [tag], resultsPerPage: limit });
     case 'x_search': return done({ searchTerms: [query], maxItems: limit });

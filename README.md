@@ -5,6 +5,7 @@ Apify Actor'larını tek panelden çalıştırıp sonuç kayıtlarını görünt
 ## Akışlar
 
 - **Çoklu kaynak:** aynı aramayı seçtiğin tüm kaynaklarda aynı anda çalıştırır, sonuçları tek tabloda birleştirir.
+- **Viral videolar:** verdiğin Instagram hashtag'lerini (en fazla 5) tarar; videoları izlenme, beğeni, yorum, paylaşım ve etkileşim oranına göre sıralar, CSV olarak Excel'e aktarır. Sıralama taranan gönderiler arasındadır (hashtag başına en fazla 500).
 - **Özel:** seçtiğin herhangi bir Actor, kendi JSON girdinle.
 - **Dataset içe aktar:** var olan bir Apify dataset'ini yükler (ücretsiz).
 
