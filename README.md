@@ -4,13 +4,28 @@ Apify Actor'larını tek panelden çalıştırıp sonuç kayıtlarını görünt
 
 ## Akışlar
 
-| Akış | Ne yapar | Actor |
-| --- | --- | --- |
-| Bireysel | Google Haritalar'da kendi adına kayıtlı serbest meslek sahipleri | `compass/crawler-google-places` |
-| Şirket | Arama + bölgeye göre işletmeler | `compass/crawler-google-places` |
-| Sektör | Bir sektörün bölgedeki işletmeleri | `compass/crawler-google-places` |
-| Özel | Seçtiğin herhangi bir Actor, kendi JSON girdinle | panelden girilir |
-| Dataset içe aktar | Var olan bir Apify dataset'ini yükler (ücretsiz) | — |
+- **Çoklu kaynak:** aynı aramayı seçtiğin tüm kaynaklarda aynı anda çalıştırır, sonuçları tek tabloda birleştirir.
+- **Özel:** seçtiğin herhangi bir Actor, kendi JSON girdinle.
+- **Dataset içe aktar:** var olan bir Apify dataset'ini yükler (ücretsiz).
+
+### Kaynaklar
+
+| Platform | Kaynak | Girdi | Actor |
+| --- | --- | --- | --- |
+| Google Haritalar | İşletmeler | anahtar kelime + bölge | `compass/crawler-google-places` |
+| YouTube | Video ve kanal araması | anahtar kelime | `streamers/youtube-scraper` |
+| Instagram | Hesap araması | anahtar kelime | `apify/instagram-scraper` |
+| Instagram | Hashtag gönderileri | hashtag | `apify/instagram-hashtag-scraper` |
+| TikTok | Video araması | anahtar kelime | `clockworks/tiktok-scraper` |
+| TikTok | Hashtag videoları | hashtag | `clockworks/tiktok-scraper` |
+| X (Twitter) | Gönderi araması | anahtar kelime | `apidojo/tweet-scraper` |
+| X (Twitter) | Hashtag gönderileri | hashtag | `apidojo/tweet-scraper` |
+| Facebook | Grup araması | anahtar kelime | `datahamster/facebook-groups-search` |
+| Facebook | Grup gönderileri | grup adresi | `apify/facebook-groups-scraper` |
+| Facebook | Sayfa bilgileri | sayfa adresi | `apify/facebook-pages-scraper` |
+| LinkedIn | Şirket araması | anahtar kelime | `harvestapi/linkedin-company-search` |
+
+Yeni kaynak eklemek için `lib/flows.ts` içindeki `SOURCES` listesine bir satır ve `buildRun` içine girdi eşlemesini ekle.
 
 ## Ortam değişkenleri
 
@@ -31,6 +46,6 @@ npm run dev
 
 ## Notlar
 
-- Ücretler Apify hesabından düşer. Google Haritalar Actor'ı kayıt başına ücretlidir; e-posta/sosyal medya zenginleştirmesi ek ücretlidir.
-- Panel bir dataset'in ilk 1.000 kaydını yükler.
-- Yorum yapanlar, çalışan listeleri gibi kişisel veri üreten Actor eklentileri kapalıdır. Toplanan iletişim bilgilerini pazarlamada kullanmadan önce KVKK ve İYS yükümlülüklerini kontrol et.
+- Ücretler Apify hesabından düşer ve her kaynak ayrı bir çalıştırmadır: 12 kaynak × 25 kayıt, 12 ayrı ücretli run demektir.
+- Panel her dataset'in ilk 1.000 kaydını yükler.
+- Yorum yapanlar, takipçi listeleri, grup üyeleri ve LinkedIn çalışan/kişi profilleri bilinçli olarak eklenmedi. Sosyal medya kayıtları gerçek kişilere ait olabilir; pazarlamada kullanmadan önce KVKK, İYS ve platform koşullarını kontrol et.

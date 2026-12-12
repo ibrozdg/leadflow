@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const denied = await guard(); if (denied) return denied;
   try {
-    const r = await apify<any>('/actor-runs?desc=1&limit=12');
+    const r = await apify<any>('/actor-runs?desc=1&limit=15');
     const runs = (r?.data?.items || []).map(toRunInfo);
     const names = await Promise.all(runs.map((x: any) => actorName(x.actorId)));
     runs.forEach((x: any, i: number) => (x.actorName = names[i]));
@@ -25,6 +25,6 @@ export async function POST(req: Request) {
   if ('error' in built) return NextResponse.json({ error: built.error }, { status: 400 });
   try {
     const r = await apify<any>(`/acts/${encodeURIComponent(built.actorId.replace('/', '~'))}/runs`, { method: 'POST', body: built.input });
-    return NextResponse.json({ run: { ...toRunInfo(r.data), actorName: built.actorId } });
+    return NextResponse.json({ run: { ...toRunInfo(r.data), actorName: built.actorId }, label: built.label });
   } catch (e) { return fail(e); }
 }
